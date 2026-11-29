@@ -3333,3 +3333,17 @@ details summary {
     display: none;
   }
 }
+
+/* On-set controls and touch-friendly laptop navigation. */
+.device-entry { display: grid; gap: 8px; min-width: 0; }
+.device-entry .device-card { width: 100%; }
+.filming-tools { flex-wrap: wrap; margin-bottom: 16px; }
+.filming-tools small { flex-basis: 100%; color: #a0aab8; }
+.laptop-app-nav { position: relative; z-index: 10; display: flex; gap: 6px; height: 52px; padding: 4px 8px; background: #e8edf3; overflow-x: auto; }
+.laptop-app-nav button { min-height: 44px; white-space: nowrap; color: #172236; }
+.laptop:not(:has(.lock-screen)) .app-content { height: calc(100% - 167px); }
+.lock-bottom .unlock-device { width: auto; min-height: 48px; padding: 8px 16px; border-radius: 24px; font-size: 16px; }
+@media (max-width: 600px) {
+  .actor-setup button, .actor-setup select, .actor-setup input { min-height: 44px; font-size: 16px; }
+  .actor-setup { padding: 16px; }
+}

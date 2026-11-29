@@ -7,9 +7,11 @@ type ActorCredentials = {
 };
 export function ActorJoin({
   joined,
+  connected,
   onJoin,
 }: {
   joined: boolean;
+  connected: boolean;
   onJoin: (code: string, role: string, preset: "phone" | "laptop") => void;
 }) {
   const [code, setCode] = useState(
@@ -63,7 +65,7 @@ export function ActorJoin({
             <option value="laptop">Laptop</option>
           </select>
         </label>
-        <button className="primary">Connect device</button>
+        <button className="primary" disabled={!connected}>{connected ? "Connect device" : "Connecting to server…"}</button>
       </form>
     </details>
   );

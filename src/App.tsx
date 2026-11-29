@@ -142,8 +142,13 @@ export default function App() {
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
       setError("Session ended. Create or join a new session to continue.");
     };
+    const removed = () => {
+      ended();
+      setError("This device was removed by the director. You can join again with an available role.");
+    };
+    socket.on("deviceRemoved", removed);
     socket.on("sessionEnded", ended);
-    return () => { socket.off("sessionEnded", ended); };
+    return () => { socket.off("sessionEnded", ended); socket.off("deviceRemoved", removed); };
   }, [isActor, stopLocal]);
   useEffect(() => {
     const state = (v: SessionView) => {
@@ -323,7 +328,10 @@ export default function App() {
     preset: "phone" | "laptop",
   ) => {
     try {
-      const r = await request("join", { code, role, preset });
+      const previous = actorCredentials?.code === code.trim().toUpperCase() ? actorCredentials : null;
+      const r = await request("join", { code: code.trim(), role, preset,
+        ...(previous ? { id: previous.id, key: previous.key } : {}) });
+      setError("");
       const cred = {
         code: code.toUpperCase(),
         role,
@@ -414,11 +422,13 @@ export default function App() {
   };
   const wakeRef = useRef<any>(null);
   const enterFilm = async () => {
-    await enableAudio();
+    // Request fullscreen within the tap gesture, before waiting for audio.
+    const enablingAudio = enableAudio();
     setFilming(true);
     try {
       await document.documentElement.requestFullscreen?.();
     } catch {}
+    await enablingAudio;
     try {
       wakeRef.current = await (navigator as any).wakeLock?.request("screen");
     } catch {}
@@ -446,6 +456,7 @@ export default function App() {
     return () => {
       document.removeEventListener("visibilitychange", visibility);
       window.removeEventListener("beforeunload", prevent);
+      void wakeRef.current?.release();
     };
   }, [filming]);
   const taps = useRef<number[]>([]);
@@ -481,7 +492,7 @@ export default function App() {
               <i />
               {connected ? "Server reachable" : "Offline · screen retained"}
             </span>
-            <ActorJoin joined={!!actorCredentials} onJoin={joinActor} />
+            <ActorJoin joined={!!actorCredentials} connected={connected} onJoin={joinActor} />
             {!actorCredentials && (
               <label>
                 Standalone display preset
@@ -554,7 +565,7 @@ export default function App() {
         <Display
           state={local}
           config={config}
-          preset={actorCredentials?.preset || localPreset}
+          preset={view?.devices.find((d) => d.id === actorCredentials?.id)?.preset || actorCredentials?.preset || localPreset}
           act={actorAction}
           interact={interaction}
         />
@@ -731,6 +742,17 @@ export default function App() {
                     </button>
                   )}
                 </div>
+              </div>
+              <div className="button-row filming-tools">
+                <button onClick={() => {
+                  command({ type: "reset", value: config.settings.clock }, "Scene restarted", "*");
+                  setCueIndex(0);
+                }}>Restart scene · all devices</button>
+                <button onClick={() => {
+                  stop();
+                  command({ type: "clearNotifications" }, "Notifications cleared");
+                }}>Clear notifications · selected devices</button>
+                <small>Restart clears screens and counters and selects the first cue. Press FIRE CUE to begin. Clear keeps message history.</small>
               </div>
               <div className="session-strip">
                 <div>
@@ -1313,6 +1335,7 @@ export default function App() {
                 {view?.devices.length ? (
                   <div className="device-cards">
                     {view.devices.map((d) => (
+                      <div key={d.id} className="device-entry">
                       <button
                         className={`device-card ${target === d.id ? "selected" : ""}`}
                         key={d.id}
@@ -1332,6 +1355,14 @@ export default function App() {
                           className={d.connected ? "green-dot" : "red-dot"}
                         />
                       </button>
+                      <button className="danger" disabled={!connected} onClick={async () => {
+                        if (!window.confirm(`Remove ${d.role}? This frees the name and stops queued effects for the session.`)) return;
+                        try {
+                          await request("removeDevice", { id: d.id });
+                          if (target === d.id) setTarget("*");
+                        } catch (e) { report(e); }
+                      }} aria-label={`Remove ${d.role}`}>Remove device</button>
+                      </div>
                     ))}
                   </div>
                 ) : (

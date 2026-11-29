@@ -29,6 +29,10 @@ export class ProductionSession {
   add(role: string, preset: "phone" | "laptop", id?: string, key?: string) {
     if (id && key && this.credentials.get(id) === key) {
       const d = this.devices.get(id)!;
+      if ([...this.devices.values()].some((other) => other.id !== id && other.role.toLowerCase() === role.toLowerCase()))
+        throw new Error("That role is already assigned. Remove the unused device in the director panel first.");
+      d.role = role;
+      d.preset = preset;
       d.connected = true;
       return { device: d, key };
     }

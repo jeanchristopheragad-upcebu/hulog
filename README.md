@@ -134,3 +134,11 @@ Browser tests default to installed Google Chrome in an isolated test profile. Fo
 - `codex.md` — maintenance guide and implementation notes.
 
 No real SMS, calls, contact harvesting, location tracking, camera capture, microphone recording, transactions or account integrations are implemented.
+
+## Android filming: reset and reuse devices
+
+- **Change to Laptop:** on the actor page, open **Device connected · connection settings**, choose **Laptop**, then **Connect device**. The same device and its screen state are retained. Enter filming mode and tap **Open workspace**; use Workspace, Mail, Student portal or Documents to navigate.
+- **Free a name:** under **CONNECTED DISPLAYS** on the director panel, click **Remove device** on the unused role and confirm. This stops queued effects for the session and frees the name. The replacement can connect with the original name; extra letters are unnecessary.
+- **Restart a take:** click **Restart scene · all devices** near the top of the director panel. This cancels queued cues, resets all device screens/counters and selects the current scene's first cue. Press **FIRE CUE** to start. The existing **Reset scene / cue** remains available for only the selected devices.
+- **Clear banners:** click **Clear notifications · selected devices**. It stops effects across the session, then clears notification banners and unread counters on the selected device(s), keeping message history. Select Broadcast to clear every device.
+- **Android Chrome or in-app browsers:** tap **Enable Audio**, then **Enter filming mode**. Fullscreen and screen-awake features are optional; if the browser does not provide them, filming continues within the page. Triple-tap the upper-right corner to exit. For trouble inside Messenger, open the same actor link in Chrome and have the director remove the old device role before reconnecting if necessary—different browsers have separate saved credentials.

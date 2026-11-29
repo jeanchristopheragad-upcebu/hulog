@@ -32,6 +32,12 @@ export function createProductionServer() {
             deviceId = undefined;
             delete socket.data.deviceId;
           }
+          if (session && deviceId && !session.devices.has(deviceId)) {
+            socket.leave(session.code);
+            session = undefined;
+            deviceId = undefined;
+            delete socket.data.deviceId;
+          }
           if (++hits > 100) throw new Error("Too many requests");
           const result = fn(data);
           if (typeof ack === "function")
@@ -102,6 +108,23 @@ export function createProductionServer() {
       socket.data.deviceId = deviceId;
       s.publish();
       return { ...result, view: s.view() };
+    });
+    handle("removeDevice", (data) => {
+      const s = control();
+      const id = String(data.id);
+      if (!s.devices.has(id)) throw new Error("Device not found");
+      // Cancel queued role-targeted cues before the role can be reused.
+      s.apply("*", { type: "stop" }, "Device removed; queued effects stopped");
+      for (const peer of io.sockets.sockets.values()) {
+        if (peer.rooms.has(s.code) && peer.data.deviceId === id) {
+          peer.emit("deviceRemoved");
+          peer.leave(s.code);
+          delete peer.data.deviceId;
+        }
+      }
+      s.devices.delete(id);
+      s.credentials.delete(id);
+      s.publish();
     });
     handle("command", (data) => {
       const s = control();
@@ -207,7 +230,8 @@ export function createProductionServer() {
           (s) => s.data.deviceId === deviceId,
         );
         if (!others) {
-          session.devices.get(deviceId)!.connected = false;
+          const device = session.devices.get(deviceId);
+          if (device) device.connected = false;
           session.publish();
         }
       }

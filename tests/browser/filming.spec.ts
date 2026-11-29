@@ -220,3 +220,43 @@ test("director can cancel or confirm ending a session for every device", async (
     await expect(actor.getByText("Session not found. Check the code and server.", { exact: true })).toBeVisible();
   } finally { await ctx.close(); }
 });
+
+test("Android touch setup supports laptop changes, clearing, restarting and role removal without fullscreen", async ({ page, browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 393, height: 851 }, isMobile: true, hasTouch: true });
+  await ctx.addInitScript(() => {
+    Object.defineProperty(Element.prototype, "requestFullscreen", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "wakeLock", { value: undefined, configurable: true });
+  });
+  try {
+    await page.goto("/director");
+    await page.getByRole("button", { name: "Create production session", exact: true }).click();
+    await expect(page.locator(".session-strip")).toContainText("SESSION LIVE");
+    const code = await page.locator(".session-strip b").innerText();
+    const actor = await ctx.newPage();
+    await actor.goto("/display?session=" + code);
+    await actor.getByRole("button", { name: "Connect device", exact: true }).tap();
+    await expect(actor.getByText("Device connected · connection settings")).toBeVisible();
+    await actor.getByText("Device connected · connection settings").tap();
+    await actor.getByLabel("Display preset", { exact: true }).selectOption("laptop");
+    await actor.getByRole("button", { name: "Connect device", exact: true }).tap();
+    await expect(actor.locator(".device-surface")).toHaveClass(/laptop/);
+    await actor.getByRole("button", { name: "Enter filming mode", exact: true }).tap();
+    await actor.getByRole("button", { name: "Open workspace", exact: true }).tap();
+    await expect(actor.locator(".bpo-app")).toBeVisible();
+    await actor.getByRole("button", { name: "Mail", exact: true }).tap();
+    await expect(actor.locator(".email-app")).toBeVisible();
+    await page.locator(".scene-nav button").nth(1).click();
+    await page.locator(".cue-row").filter({ hasText: "FINAL WARNING. Pay" }).click();
+    await page.getByRole("button", { name: "FIRE CUE", exact: false }).click();
+    await expect(actor.locator(".notification")).toHaveCount(1);
+    await page.getByRole("button", { name: "Clear notifications · selected devices" }).click();
+    await expect(actor.locator(".notification")).toHaveCount(0);
+    await page.getByRole("button", { name: "Restart scene · all devices" }).click();
+    await expect(actor.locator(".lock-screen")).toBeVisible();
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Remove Tala’s Smartphone", exact: true }).click();
+    await expect(actor.getByText("Connect a filming device", { exact: true })).toBeVisible();
+    await actor.getByRole("button", { name: "Connect device", exact: true }).tap();
+    await expect(actor.getByText("Device connected · connection settings")).toBeVisible();
+  } finally { await ctx.close(); }
+});

@@ -76,6 +76,15 @@ export function Display({
   const [shot, setShot] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [notes, setNotes] = useState("");
+  useEffect(() => {
+    if (s.effect?.type !== "reset") return;
+    setConversation("");
+    setPermission("");
+    setNotes("");
+    setShot(false);
+    setDocumentIndex(0);
+    setCameraMode("PHOTO");
+  }, [s.revision, s.effect?.type]);
   useEffect(() => setEmailOpen(s.emailOpen), [s.emailOpen, s.email]);
   useEffect(() => setDraft(s.draft), [s.draft, s.typing]);
   useEffect(() => {
@@ -220,6 +229,14 @@ export function Display({
               </div>
             </div>
           )}
+          {preset === "laptop" && s.screen !== "lock" && (
+            <nav className="laptop-app-nav" aria-label="Laptop apps">
+              <button onClick={() => open("bpo")}>Workspace</button>
+              <button onClick={() => open("email")}>Mail</button>
+              <button onClick={() => open("portal")}>Student portal</button>
+              <button onClick={() => open("documents")}>Documents</button>
+            </nav>
+          )}
           <div className="app-content">
             {s.screen === "lock" && (
               <div className="lock-screen">
@@ -252,7 +269,9 @@ export function Display({
                   >
                     <Camera />
                   </button>
-                  <span>Swipe up to open</span>
+                  <button className="unlock-device" onClick={() => open(preset === "laptop" ? "bpo" : "social")}>
+                    {preset === "laptop" ? "Open workspace" : "Tap to unlock"}
+                  </button>
                   <button
                     aria-label="Open messages"
                     onClick={() => open("messages")}
@@ -262,8 +281,8 @@ export function Display({
                 </div>
                 <button
                   className="home-indicator"
-                  aria-label="Unlock phone"
-                  onClick={() => open("social")}
+                  aria-label={preset === "laptop" ? "Unlock laptop" : "Unlock phone"}
+                  onClick={() => open(preset === "laptop" ? "bpo" : "social")}
                 />
               </div>
             )}

@@ -125,3 +125,24 @@ test("ending a session revokes access, cancels timers and leaves other sessions 
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test("only directors can remove devices and free roles without stale socket access", async () => {
+  const { http, io: server } = createProductionServer();
+  await new Promise<void>((resolve) => http.listen(0, "127.0.0.1", resolve));
+  const url = `http://127.0.0.1:${(http.address() as any).port}`;
+  const director = await connect(url), actor = await connect(url), replacement = await connect(url);
+  try {
+    const created = await ask(director, "create");
+    const joined = await ask(actor, "join", { code: created.view.code, role: "Tala" });
+    assert.equal((await ask(actor, "removeDevice", { id: joined.device.id })).ok, false);
+    const removed = new Promise<void>((resolve) => actor.once("deviceRemoved", resolve));
+    assert.equal((await ask(director, "removeDevice", { id: joined.device.id })).ok, true);
+    await removed;
+    assert.equal((await ask(actor, "actor", { action: { type: "screen", value: "black" } })).ok, false);
+    assert.equal((await ask(actor, "interaction", { dismiss: true })).ok, false);
+    assert.equal((await ask(replacement, "join", { code: created.view.code, role: "Tala" })).ok, true);
+  } finally {
+    director.disconnect(); actor.disconnect(); replacement.disconnect();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

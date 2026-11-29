@@ -71,3 +71,27 @@ test("unsent message never enters sent message history", () => {
   assert.equal(s.draft, "");
   assert.equal(s.messages.length, 0);
 });
+
+test("authenticated device can change role and laptop preset without losing continuity", () => {
+  const session = new ProductionSession();
+  const { device, key } = session.add("Phone", "phone");
+  session.add("Occupied", "phone");
+  session.apply(device.id, { type: "message", value: "Keep me" });
+  const updated = session.add("Laptop", "laptop", device.id, key).device;
+  assert.equal(updated.preset, "laptop");
+  assert.equal(updated.role, "Laptop");
+  assert.equal(updated.state.messages.length, 1);
+  assert.throws(() => session.add("Occupied", "laptop", device.id, key));
+});
+test("clear notifications preserves history and screen while reset clears continuity", () => {
+  let state = reduceDevice(initialState(), { type: "screen", value: "email" });
+  state = reduceDevice(state, { type: "message", value: "Keep me" });
+  state = reduceDevice(state, { type: "clearNotifications" });
+  assert.equal(state.notices.length, 0);
+  assert.equal(state.unread, 0);
+  assert.equal(state.messages.length, 1);
+  assert.equal(state.screen, "email");
+  state = reduceDevice(state, { type: "reset" });
+  assert.equal(state.messages.length, 0);
+  assert.equal(state.screen, "lock");
+});

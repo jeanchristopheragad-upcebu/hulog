@@ -33,6 +33,7 @@ export const actionSchema = z.object({
     "typing",
     "stop",
     "reset",
+    "clearNotifications",
     "overload",
     "sound",
     "restore",
@@ -171,6 +172,10 @@ export function reduceDevice(
 ): DeviceState {
   let n: DeviceState = { ...s, revision: s.revision + 1, effect: a };
   switch (a.type) {
+    case "clearNotifications":
+      n.notices = [];
+      n.unread = 0;
+      break;
     case "reset":
       return {
         ...initialState(a.value || "3:47 AM"),
